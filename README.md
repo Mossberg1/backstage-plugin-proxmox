@@ -1,8 +1,8 @@
-# [Backstage](https://backstage.io)
+# Proxmox Backstage Plugin
 
-This is your newly scaffolded Backstage App, Good Luck!
+A [Backstage](https://backstage.io) plugin for integrating [Proxmox](https://www.proxmox.com/en/) into your developer portal. 
 
-To start the app, run:
+To start the app for development, run:
 
 ```sh
 yarn install
