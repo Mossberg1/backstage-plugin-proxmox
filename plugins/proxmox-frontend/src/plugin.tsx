@@ -9,10 +9,7 @@ export const page = PageBlueprint.make({
   params: {
     path: '/proxmox-frontend',
     routeRef: rootRouteRef,
-    loader: () =>
-      import('./components/TodoPage').then(m => (
-        <m.TodoPage />
-      )),
+    loader: () => import('./components/TodoPage').then(m => <m.TodoPage />),
   },
 });
 
@@ -21,5 +18,5 @@ export const proxmoxFrontendPlugin = createFrontendPlugin({
   extensions: [page],
   routes: {
     root: rootRouteRef,
-  }
+  },
 });

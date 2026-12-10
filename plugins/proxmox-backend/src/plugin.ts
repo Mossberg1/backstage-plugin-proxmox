@@ -16,14 +16,12 @@ export const proxmoxPlugin = createBackendPlugin({
     env.registerInit({
       deps: {
         config: coreServices.rootConfig,
-        httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
       },
-      async init({ config, httpAuth, httpRouter }) {
+      async init({ config, httpRouter }) {
         const clients = createProxmoxClients(config);
         httpRouter.use(
           await createRouter({
-            httpAuth,
             clients,
           }),
         );
