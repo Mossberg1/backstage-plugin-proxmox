@@ -1,22 +1,36 @@
-import {
-  mockCredentials,
-  startTestBackend,
-} from '@backstage/backend-test-utils';
-import { createServiceFactory } from '@backstage/backend-plugin-api';
+import { mockServices, startTestBackend } from '@backstage/backend-test-utils';
 import { proxmoxPlugin } from './plugin';
-import request from 'supertest';
-import { catalogServiceMock } from '@backstage/plugin-catalog-node/testUtils';
-import {
-  ConflictError,
-  AuthenticationError,
-  NotAllowedError,
-} from '@backstage/errors';
 
-// TEMPLATE NOTE:
-// Plugin tests are integration tests for your plugin, ensuring that all pieces
-// work together end-to-end. You can still mock injected backend services
-// however, just like anyone who installs your plugin might replace the
-// services with their own implementations.
+function cluster(name: string) {
+  return {
+    name,
+    host: `${name}.example.com`,
+    port: 8006,
+    user: 'backstage',
+    realm: 'pve',
+    tokenId: 'reader',
+    tokenSecret: 'secret',
+  };
+}
+
+function startWithClusters(clusters: object[]) {
+  return startTestBackend({
+    features: [
+      proxmoxPlugin,
+      mockServices.rootConfig.factory({ data: { proxmox: { clusters } } }),
+    ],
+  });
+}
+
 describe('plugin', () => {
+  test('starts with a valid cluster config', async () => {
+    const backend = await startWithClusters([cluster('prod'), cluster('lab')]);
+    await backend.stop();
+  });
 
+  test('refuses to start with a duplicate cluster name', async () => {
+    await expect(
+      startWithClusters([cluster('prod'), cluster('prod')]),
+    ).rejects.toThrow('Duplicate Proxmox cluster name "prod"');
+  });
 });
