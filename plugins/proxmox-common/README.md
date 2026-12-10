@@ -1,4 +1,4 @@
-# @internal/backstage-plugin-proxmox-common-common
+# @internal/backstage-plugin-proxmox-common
 
 Welcome to the common package for the proxmox-common plugin!
 

@@ -5598,9 +5598,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@internal/backstage-plugin-proxmox-common-common@workspace:plugins/proxmox-common-common":
+"@internal/backstage-plugin-proxmox-common@workspace:plugins/proxmox-common":
   version: 0.0.0-use.local
-  resolution: "@internal/backstage-plugin-proxmox-common-common@workspace:plugins/proxmox-common-common"
+  resolution: "@internal/backstage-plugin-proxmox-common@workspace:plugins/proxmox-common"
   dependencies:
     "@backstage/cli": "npm:^0.36.1"
   languageName: unknown
