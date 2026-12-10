@@ -19,7 +19,7 @@ Run a single plugin: `yarn workspace @internal/backstage-plugin-proxmox-backend 
 
 - `plugins/proxmox-backend`: `src/api/ProxmoxApiClient.ts` talks to the Proxmox API, and `src/router.ts` exposes it. It's registered in `packages/backend/src/index.ts`.
 - `plugins/proxmox-frontend`: the UI. `TodoList`/`TodoPage` are leftover Backstage scaffolding. Replace them, don't build on them.
-- `plugins/proxmox-common-common`: types shared by frontend and backend. The doubled `-common` in the name is a scaffolding accident.
+- `plugins/proxmox-common`: types shared by frontend and backend.
 - `packages/app`, `packages/backend`: the host Backstage app used for development.
 
 ## Config and secrets
