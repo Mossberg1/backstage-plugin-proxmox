@@ -3,6 +3,7 @@ import {
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
 import { createRouter } from './router';
+import { createProxmoxClients } from './api/createProxmoxClients';
 
 /**
  * proxmoxPlugin backend plugin
@@ -14,13 +15,16 @@ export const proxmoxPlugin = createBackendPlugin({
   register(env) {
     env.registerInit({
       deps: {
+        config: coreServices.rootConfig,
         httpAuth: coreServices.httpAuth,
         httpRouter: coreServices.httpRouter,
       },
-      async init({ httpAuth, httpRouter }) {
+      async init({ config, httpAuth, httpRouter }) {
+        const clients = createProxmoxClients(config);
         httpRouter.use(
           await createRouter({
             httpAuth,
+            clients,
           }),
         );
       },

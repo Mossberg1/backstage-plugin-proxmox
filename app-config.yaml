@@ -151,9 +151,11 @@ mcpActions:
   description: 'Tools for managing your software catalog, creating new services from templates, and exploring your developer portal' # optional
 
 proxmox:
-  host: ${PROXMOX_HOST}
-  port: ${PROXMOX_PORT}
-  user: ${PROXMOX_USER}
-  realm: ${PROXMOX_REALM}
-  tokenId: ${PROXMOX_TOKEN_ID}
-  tokenSecret: ${PROXMOX_TOKEN}
+  clusters:
+    - name: default
+      host: ${PROXMOX_HOST}
+      port: ${PROXMOX_PORT}
+      user: ${PROXMOX_USER}
+      realm: ${PROXMOX_REALM}
+      tokenId: ${PROXMOX_TOKEN_ID}
+      tokenSecret: ${PROXMOX_TOKEN}

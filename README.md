@@ -18,6 +18,22 @@ PROXMOX_TOKEN=
 PROXMOX_TOKEN_ID=
 ```
 
+These fill the single `default` cluster in `app-config.yaml`. To connect more clusters, add entries under `proxmox.clusters`, each with its own unique `name` (letters, digits, `_` and `-`):
+
+```yaml
+proxmox:
+  clusters:
+    - name: default
+      # ...
+    - name: lab
+      host: ${PROXMOX_LAB_HOST}
+      port: ${PROXMOX_LAB_PORT}
+      user: ${PROXMOX_LAB_USER}
+      realm: ${PROXMOX_LAB_REALM}
+      tokenId: ${PROXMOX_LAB_TOKEN_ID}
+      tokenSecret: ${PROXMOX_LAB_TOKEN}
+```
+
 To start the app for development, run:
 
 ```sh
