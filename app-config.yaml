@@ -153,3 +153,4 @@ proxmox:
       realm: ${PROXMOX_REALM}
       tokenId: ${PROXMOX_TOKEN_ID}
       tokenSecret: ${PROXMOX_TOKEN}
+      allowInsecure: ${PROXMOX_ALLOW_INSECURE:-false}

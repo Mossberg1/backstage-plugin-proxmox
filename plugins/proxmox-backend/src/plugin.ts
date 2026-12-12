@@ -4,6 +4,7 @@ import {
 } from '@backstage/backend-plugin-api';
 import { createRouter } from './router';
 import { createProxmoxClients } from './api/createProxmoxClients';
+import { ProxmoxCluster } from './api/ProxmoxCluster';
 
 export const proxmoxPlugin = createBackendPlugin({
   pluginId: 'proxmox',
@@ -16,9 +17,12 @@ export const proxmoxPlugin = createBackendPlugin({
       },
       async init({ config, httpRouter, logger }) {
         const clients = createProxmoxClients(config, logger);
+        const clusters = [...clients].map(
+          ([name, client]) => new ProxmoxCluster(name, client),
+        );
         httpRouter.use(
           await createRouter({
-            clients,
+            clusters,
           }),
         );
       },
