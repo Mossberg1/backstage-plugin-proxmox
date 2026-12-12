@@ -1,11 +1,15 @@
 import { mockServices } from '@backstage/backend-test-utils';
 import { JsonObject } from '@backstage/types';
+import { Agent, fetch } from 'undici';
 import { createProxmoxClients } from './createProxmoxClients';
 
-const mockFetch = jest.fn();
-global.fetch = mockFetch;
+jest.mock('undici', () => ({ fetch: jest.fn(), Agent: jest.fn() }));
+
+const mockFetch = fetch as jest.Mock;
+const MockAgent = Agent as unknown as jest.Mock;
 
 const SECRET = 'super-secret-token';
+const PEM = '-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----';
 
 function cluster(name: string, host = `${name}.example.com`): JsonObject {
   return {
@@ -19,9 +23,10 @@ function cluster(name: string, host = `${name}.example.com`): JsonObject {
   };
 }
 
-function create(clusters: JsonObject[]) {
+function create(clusters: JsonObject[], logger = mockServices.logger.mock()) {
   return createProxmoxClients(
     mockServices.rootConfig({ data: { proxmox: { clusters } } }),
+    logger,
   );
 }
 
@@ -85,9 +90,55 @@ describe('createProxmoxClients', () => {
       errorFrom(() => create([cluster('prod'), cluster('prod')])),
       errorFrom(() => create([cluster('prod/eu')])),
       errorFrom(() => create([{ ...cluster('prod'), port: 'not-a-number' }])),
+      errorFrom(() =>
+        create([{ ...cluster('prod'), caCert: PEM, allowInsecure: true }]),
+      ),
     ];
     for (const error of errors) {
       expect(error.message).not.toContain(SECRET);
     }
+  });
+
+  test('verifies certificates by default', () => {
+    create([cluster('prod')]);
+    expect(MockAgent).toHaveBeenCalledWith({
+      connect: { ca: undefined, rejectUnauthorized: true },
+    });
+  });
+
+  test('passes caCert to the cluster client', () => {
+    create([{ ...cluster('prod'), caCert: PEM }]);
+    expect(MockAgent).toHaveBeenCalledWith({
+      connect: { ca: PEM, rejectUnauthorized: true },
+    });
+  });
+
+  test('passes allowInsecure to the cluster client', () => {
+    create([{ ...cluster('lab'), allowInsecure: true }]);
+    expect(MockAgent).toHaveBeenCalledWith({
+      connect: { ca: undefined, rejectUnauthorized: false },
+    });
+  });
+
+  test('warns once per cluster with allowInsecure, without the secret', () => {
+    const logger = mockServices.logger.mock();
+    create(
+      [
+        cluster('prod'),
+        { ...cluster('lab'), allowInsecure: true },
+        { ...cluster('dev'), allowInsecure: false },
+      ],
+      logger,
+    );
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    const [message] = (logger.warn as jest.Mock).mock.calls[0];
+    expect(message).toContain('"lab"');
+    expect(message).not.toContain(SECRET);
+  });
+
+  test('throws when a cluster sets both caCert and allowInsecure', () => {
+    expect(() =>
+      create([{ ...cluster('prod'), caCert: PEM, allowInsecure: true }]),
+    ).toThrow('Proxmox cluster "prod" sets both caCert and allowInsecure');
   });
 });

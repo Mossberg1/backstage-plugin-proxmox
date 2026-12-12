@@ -35,6 +35,13 @@ proxmox:
       tokenSecret: ${PROXMOX_LAB_TOKEN}
 ```
 
+### Self-signed certificates
+
+Each cluster has two optional settings for self-signed certificates:
+
+- `caCert`: a PEM certificate to trust for that cluster.
+- `allowInsecure`: set to `true` to skip certificate verification for that cluster. Defaults to `false`.
+
 To start the app for development, run:
 
 ```sh

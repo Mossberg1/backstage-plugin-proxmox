@@ -5,11 +5,6 @@ import {
 import { createRouter } from './router';
 import { createProxmoxClients } from './api/createProxmoxClients';
 
-/**
- * proxmoxPlugin backend plugin
- *
- * @public
- */
 export const proxmoxPlugin = createBackendPlugin({
   pluginId: 'proxmox',
   register(env) {
@@ -17,9 +12,10 @@ export const proxmoxPlugin = createBackendPlugin({
       deps: {
         config: coreServices.rootConfig,
         httpRouter: coreServices.httpRouter,
+        logger: coreServices.logger,
       },
-      async init({ config, httpRouter }) {
-        const clients = createProxmoxClients(config);
+      async init({ config, httpRouter, logger }) {
+        const clients = createProxmoxClients(config, logger);
         httpRouter.use(
           await createRouter({
             clients,
