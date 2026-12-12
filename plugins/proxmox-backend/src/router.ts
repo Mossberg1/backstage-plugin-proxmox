@@ -1,7 +1,7 @@
 import express from 'express';
 import Router from 'express-promise-router';
 import { toError } from '@backstage/errors';
-import { ProxmoxGuest } from '@internal/backstage-plugin-proxmox-common';
+import { ProxmoxGuestsResponse } from '@internal/backstage-plugin-proxmox-common';
 import { ProxmoxCluster } from './api/ProxmoxCluster';
 
 export async function createRouter({
@@ -17,20 +17,19 @@ export async function createRouter({
       clusters.map(cluster => cluster.listGuests()),
     );
 
-    const guests: ProxmoxGuest[] = [];
-    const errors: { cluster: string; message: string }[] = [];
+    const body: ProxmoxGuestsResponse = { guests: [], errors: [] };
     results.forEach((result, index) => {
       if (result.status === 'fulfilled') {
-        guests.push(...result.value);
+        body.guests.push(...result.value);
       } else {
-        errors.push({
+        body.errors.push({
           cluster: clusters[index].name,
           message: toError(result.reason).message,
         });
       }
     });
 
-    res.json({ guests, errors });
+    res.json(body);
   });
 
   return router;
