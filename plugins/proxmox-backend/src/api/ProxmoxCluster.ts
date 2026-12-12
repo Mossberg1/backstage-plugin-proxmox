@@ -9,21 +9,21 @@ export class ProxmoxCluster {
 
   async listGuests(): Promise<ProxmoxGuest[]> {
     const response = await this.client.get<{
-      data: Omit<ProxmoxGuest, 'cluster'>[];
+      data: (Omit<ProxmoxGuest, 'cluster'> & { template?: number })[];
     }>('/cluster/resources?type=vm');
-    return response.data.map(
-      ({ node, vmid, name, type, status, cpu, mem, maxmem, uptime }) => ({
+    return response.data
+      .filter(resource => resource.template !== 1)
+      .map(resource => ({
         cluster: this.name,
-        node,
-        vmid,
-        name,
-        type,
-        status,
-        cpu,
-        mem,
-        maxmem,
-        uptime,
-      }),
-    );
+        node: resource.node,
+        vmid: resource.vmid,
+        name: resource.name ?? String(resource.vmid),
+        type: resource.type,
+        status: resource.status ?? 'unknown',
+        cpu: resource.cpu ?? 0,
+        mem: resource.mem ?? 0,
+        maxmem: resource.maxmem ?? 0,
+        uptime: resource.uptime ?? 0,
+      }));
   }
 }

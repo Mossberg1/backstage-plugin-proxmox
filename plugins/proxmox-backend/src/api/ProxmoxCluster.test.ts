@@ -64,4 +64,45 @@ describe('ProxmoxCluster.listGuests', () => {
       },
     ]);
   });
+
+  test('skips VM and container templates', async () => {
+    const client = {
+      get: jest.fn().mockResolvedValue({
+        data: [
+          { node: 'pve1', vmid: 100, type: 'qemu', name: 'web', template: 0 },
+          { node: 'pve1', vmid: 9000, type: 'qemu', name: 'tpl', template: 1 },
+          { node: 'pve1', vmid: 9001, type: 'lxc', name: 'ct', template: 1 },
+        ],
+      }),
+    } as unknown as ProxmoxApiClient;
+
+    const guests = await new ProxmoxCluster('prod', client).listGuests();
+
+    expect(guests.map(guest => guest.vmid)).toEqual([100]);
+  });
+
+  test('fills in fields Proxmox leaves out', async () => {
+    const client = {
+      get: jest.fn().mockResolvedValue({
+        data: [{ node: 'pve3', vmid: 300, type: 'lxc' }],
+      }),
+    } as unknown as ProxmoxApiClient;
+
+    const guests = await new ProxmoxCluster('prod', client).listGuests();
+
+    expect(guests).toEqual([
+      {
+        cluster: 'prod',
+        node: 'pve3',
+        vmid: 300,
+        name: '300',
+        type: 'lxc',
+        status: 'unknown',
+        cpu: 0,
+        mem: 0,
+        maxmem: 0,
+        uptime: 0,
+      },
+    ]);
+  });
 });
