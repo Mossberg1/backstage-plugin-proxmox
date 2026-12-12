@@ -3,13 +3,17 @@ import {
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
 
+import { ProxmoxIcon } from './ProxmoxIcon';
 import { rootRouteRef } from './routes';
 
 export const page = PageBlueprint.make({
   params: {
-    path: '/proxmox-frontend',
+    path: '/proxmox',
+    title: 'Proxmox',
+    icon: <ProxmoxIcon />,
     routeRef: rootRouteRef,
-    loader: () => import('./components/TodoPage').then(m => <m.TodoPage />),
+    loader: () =>
+      import('./components/ProxmoxPage').then(m => <m.ProxmoxPage />),
   },
 });
 

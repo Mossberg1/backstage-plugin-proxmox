@@ -16,3 +16,8 @@ export type ProxmoxGuest = {
   maxmem: number;
   uptime: number;
 };
+
+export type ProxmoxGuestsResponse = {
+  guests: ProxmoxGuest[];
+  errors: { cluster: string; message: string }[];
+};
