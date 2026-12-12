@@ -2,15 +2,15 @@ import {
   createFrontendPlugin,
   PageBlueprint,
 } from '@backstage/frontend-plugin-api';
-import { RiServerLine } from '@remixicon/react';
 
+import { ProxmoxIcon } from './ProxmoxIcon';
 import { rootRouteRef } from './routes';
 
 export const page = PageBlueprint.make({
   params: {
     path: '/proxmox',
     title: 'Proxmox',
-    icon: <RiServerLine />,
+    icon: <ProxmoxIcon />,
     routeRef: rootRouteRef,
     loader: () =>
       import('./components/ProxmoxPage').then(m => <m.ProxmoxPage />),
