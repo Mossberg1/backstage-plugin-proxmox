@@ -1,3 +1,5 @@
+import { Agent, fetch } from 'undici';
+
 export type ProxmoxApiClientOptions = {
   host: string;
   port: number;
@@ -5,20 +7,30 @@ export type ProxmoxApiClientOptions = {
   realm: string;
   tokenId: string;
   tokenSecret: string;
+  caCert?: string;
+  allowInsecure?: boolean;
 };
 
 export class ProxmoxApiClient {
   private readonly _baseUrl: string;
   private readonly _authHeader: string;
+  private readonly _dispatcher: Agent;
 
   constructor(options: ProxmoxApiClientOptions) {
     this._baseUrl = `https://${options.host}:${options.port}/api2/json`;
     this._authHeader = `PVEAPIToken=${options.user}@${options.realm}!${options.tokenId}=${options.tokenSecret}`;
+    this._dispatcher = new Agent({
+      connect: {
+        ca: options.caCert,
+        rejectUnauthorized: !options.allowInsecure,
+      },
+    });
   }
 
   public async get<T>(endpoint: string): Promise<T> {
     const response = await fetch(`${this._baseUrl}${endpoint}`, {
       headers: { Authorization: this._authHeader },
+      dispatcher: this._dispatcher,
     });
 
     if (!response.ok) {
@@ -36,6 +48,7 @@ export class ProxmoxApiClient {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(body),
+      dispatcher: this._dispatcher,
     });
 
     if (!response.ok) {

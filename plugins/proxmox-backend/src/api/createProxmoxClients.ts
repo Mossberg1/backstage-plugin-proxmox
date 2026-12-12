@@ -1,16 +1,16 @@
-import { RootConfigService } from '@backstage/backend-plugin-api';
+import {
+  LoggerService,
+  RootConfigService,
+} from '@backstage/backend-plugin-api';
 import { ProxmoxApiClient, ProxmoxApiClientOptions } from './ProxmoxApiClient';
 
 type Config = ReturnType<RootConfigService['getConfig']>;
 
 const CLUSTER_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
 
-/**
- * Creates one Proxmox API client per cluster in `proxmox.clusters`, keyed by cluster name.
- * Throws on an empty list, duplicate names or names unsafe for annotations and URLs.
- */
 export function createProxmoxClients(
   config: RootConfigService,
+  logger: LoggerService,
 ): Map<string, ProxmoxApiClient> {
   const clusterConfigs = config.getConfigArray('proxmox.clusters');
   if (clusterConfigs.length === 0) {
@@ -24,7 +24,14 @@ export function createProxmoxClients(
     if (clients.has(name)) {
       throw new Error(`Duplicate Proxmox cluster name "${name}"`);
     }
-    clients.set(name, new ProxmoxApiClient(readClusterOptions(clusterConfig)));
+    const options = readClusterOptions(clusterConfig);
+    assertValidTls(name, options);
+    if (options.allowInsecure) {
+      logger.warn(
+        `Proxmox cluster "${name}" has allowInsecure enabled: TLS certificate verification is disabled`,
+      );
+    }
+    clients.set(name, new ProxmoxApiClient(options));
   }
   return clients;
 }
@@ -37,6 +44,14 @@ function assertValidName(name: string): void {
   }
 }
 
+function assertValidTls(name: string, options: ProxmoxApiClientOptions): void {
+  if (options.caCert && options.allowInsecure) {
+    throw new Error(
+      `Proxmox cluster "${name}" sets both caCert and allowInsecure: use only one`,
+    );
+  }
+}
+
 function readClusterOptions(clusterConfig: Config): ProxmoxApiClientOptions {
   return {
     host: clusterConfig.getString('host'),
@@ -45,5 +60,7 @@ function readClusterOptions(clusterConfig: Config): ProxmoxApiClientOptions {
     realm: clusterConfig.getString('realm'),
     tokenId: clusterConfig.getString('tokenId'),
     tokenSecret: clusterConfig.getString('tokenSecret'),
+    caCert: clusterConfig.getOptionalString('caCert'),
+    allowInsecure: clusterConfig.getOptionalBoolean('allowInsecure') ?? false,
   };
 }

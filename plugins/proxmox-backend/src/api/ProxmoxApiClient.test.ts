@@ -1,7 +1,10 @@
+import { Agent, fetch } from 'undici';
 import { ProxmoxApiClient, ProxmoxApiClientOptions } from './ProxmoxApiClient';
 
-const mockFetch = jest.fn();
-global.fetch = mockFetch;
+jest.mock('undici', () => ({ fetch: jest.fn(), Agent: jest.fn() }));
+
+const mockFetch = fetch as jest.Mock;
+const MockAgent = Agent as unknown as jest.Mock;
 
 const mockresponseOk: Partial<Response> = {
   ok: true,
@@ -43,6 +46,7 @@ describe('get', () => {
     await client.get('/test');
     expect(mockFetch).toHaveBeenCalledWith('https://:0/api2/json/test', {
       headers: { Authorization: 'PVEAPIToken=@!=' },
+      dispatcher: expect.any(Agent),
     });
   });
 
@@ -74,6 +78,7 @@ describe('post', () => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(mockBody),
+      dispatcher: expect.any(Agent),
     });
   });
 
@@ -83,5 +88,19 @@ describe('post', () => {
     await expect(client.post('/test', mockBody)).rejects.toThrow(
       'Proxmox API error',
     );
+  });
+});
+
+describe('TLS', () => {
+  test('reuses one agent for all requests', async () => {
+    mockFetch.mockResolvedValue(mockresponseOk);
+    const client = new ProxmoxApiClient(options);
+    await client.get('/a');
+    await client.post('/b', {});
+    const [first, second] = mockFetch.mock.calls.map(
+      ([, init]) => init.dispatcher,
+    );
+    expect(MockAgent).toHaveBeenCalledTimes(1);
+    expect(first).toBe(second);
   });
 });
