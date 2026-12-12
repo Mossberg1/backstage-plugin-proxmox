@@ -24,7 +24,7 @@ Run a single plugin: `yarn workspace @internal/backstage-plugin-proxmox-backend 
 
 ## Config and secrets
 
-`app-config.yaml` reads the `proxmox:` block from `PROXMOX_HOST`, `PROXMOX_PORT`, `PROXMOX_USER`, `PROXMOX_REALM`, `PROXMOX_TOKEN_ID` and `PROXMOX_TOKEN` in a root `.env` (gitignored). Never commit, log or hardcode the token, and mock the API in tests instead of hitting a real cluster.
+`app-config.yaml` reads the `proxmox:` block from `PROXMOX_HOST`, `PROXMOX_PORT`, `PROXMOX_USER`, `PROXMOX_REALM`, `PROXMOX_TOKEN_ID`, `PROXMOX_TOKEN` and the optional `PROXMOX_ALLOW_INSECURE` in a root `.env` (gitignored). Never commit, log or hardcode the token, and mock the API in tests instead of hitting a real cluster.
 
 ## Working rules
 

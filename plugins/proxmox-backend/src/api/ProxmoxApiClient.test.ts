@@ -47,6 +47,7 @@ describe('get', () => {
     expect(mockFetch).toHaveBeenCalledWith('https://:0/api2/json/test', {
       headers: { Authorization: 'PVEAPIToken=@!=' },
       dispatcher: expect.any(Agent),
+      signal: expect.any(AbortSignal),
     });
   });
 
@@ -79,6 +80,7 @@ describe('post', () => {
       },
       body: JSON.stringify(mockBody),
       dispatcher: expect.any(Agent),
+      signal: expect.any(AbortSignal),
     });
   });
 

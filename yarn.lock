@@ -5724,6 +5724,7 @@ __metadata:
     "@backstage/cli": "npm:^0.36.8"
     "@backstage/errors": "npm:^1.4.0"
     "@backstage/types": "npm:^1.2.2"
+    "@internal/backstage-plugin-proxmox-common": "workspace:^"
     "@types/express": "npm:^4.17.6"
     "@types/supertest": "npm:^2.0.12"
     express: "npm:^4.14.0"
@@ -5734,7 +5735,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@internal/backstage-plugin-proxmox-common@workspace:plugins/proxmox-common":
+"@internal/backstage-plugin-proxmox-common@workspace:^, @internal/backstage-plugin-proxmox-common@workspace:plugins/proxmox-common":
   version: 0.0.0-use.local
   resolution: "@internal/backstage-plugin-proxmox-common@workspace:plugins/proxmox-common"
   dependencies:

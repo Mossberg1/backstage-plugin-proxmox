@@ -17,6 +17,8 @@ PROXMOX_USER=
 PROXMOX_REALM=
 PROXMOX_TOKEN=
 PROXMOX_TOKEN_ID=
+# Optional: set to true to skip TLS verification
+PROXMOX_ALLOW_INSECURE=
 ```
 
 These fill the single `default` cluster in `app-config.yaml`. To connect more clusters, add entries under `proxmox.clusters`, each with its own unique `name` (letters, digits, `_` and `-`):

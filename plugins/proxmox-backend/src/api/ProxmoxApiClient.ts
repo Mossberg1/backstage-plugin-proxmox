@@ -1,5 +1,7 @@
 import { Agent, fetch } from 'undici';
 
+const REQUEST_TIMEOUT_MS = 10_000;
+
 export type ProxmoxApiClientOptions = {
   host: string;
   port: number;
@@ -31,6 +33,7 @@ export class ProxmoxApiClient {
     const response = await fetch(`${this._baseUrl}${endpoint}`, {
       headers: { Authorization: this._authHeader },
       dispatcher: this._dispatcher,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
 
     if (!response.ok) {
@@ -49,6 +52,7 @@ export class ProxmoxApiClient {
       },
       body: JSON.stringify(body),
       dispatcher: this._dispatcher,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
 
     if (!response.ok) {
