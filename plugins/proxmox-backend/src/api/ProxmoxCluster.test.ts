@@ -1,5 +1,75 @@
+import { NotFoundError } from '@backstage/errors';
 import { ProxmoxApiClient } from './ProxmoxApiClient';
 import { ProxmoxCluster } from './ProxmoxCluster';
+
+const CLUSTER_NAME = 'prod';
+const GUEST_NODE = 'pve2';
+const GUEST_TYPE = 'lxc';
+const GUEST_VMID = 101;
+const UNKNOWN_VMID = 999;
+
+function createMockClient(
+  guestData: unknown,
+  vmid: number = GUEST_VMID,
+): ProxmoxApiClient {
+  return {
+    get: jest.fn(async (endpoint: string) =>
+      endpoint === '/cluster/resources?type=vm'
+        ? { data: [{ node: GUEST_NODE, vmid, type: GUEST_TYPE }] }
+        : { data: guestData },
+    ),
+  } as unknown as ProxmoxApiClient;
+}
+
+describe('ProxmoxCluster.getGuestStatus', () => {
+  test('reads the status from the node the guest is on', async () => {
+    const status = { status: 'running', cpu: 0.1 };
+    const client = createMockClient(status);
+
+    const result = await new ProxmoxCluster(
+      CLUSTER_NAME,
+      client,
+    ).getGuestStatus(GUEST_VMID);
+
+    expect(client.get).toHaveBeenCalledWith(
+      `/nodes/${GUEST_NODE}/${GUEST_TYPE}/${GUEST_VMID}/status/current`,
+    );
+    expect(result).toEqual(status);
+  });
+
+  test('throws NotFoundError for an unknown vmid', async () => {
+    const cluster = new ProxmoxCluster(CLUSTER_NAME, createMockClient({}));
+
+    await expect(cluster.getGuestStatus(UNKNOWN_VMID)).rejects.toThrow(
+      NotFoundError,
+    );
+  });
+});
+
+describe('ProxmoxCluster.getGuestRrd', () => {
+  test('reads the metrics from the node the guest is on', async () => {
+    const points = [{ time: 1, cpu: 0.1 }];
+    const client = createMockClient(points);
+
+    const result = await new ProxmoxCluster(CLUSTER_NAME, client).getGuestRrd(
+      GUEST_VMID,
+      'day',
+    );
+
+    expect(client.get).toHaveBeenCalledWith(
+      `/nodes/${GUEST_NODE}/${GUEST_TYPE}/${GUEST_VMID}/rrddata?timeframe=day&cf=AVERAGE`,
+    );
+    expect(result).toEqual(points);
+  });
+
+  test('throws NotFoundError for an unknown vmid', async () => {
+    const cluster = new ProxmoxCluster(CLUSTER_NAME, createMockClient([]));
+
+    await expect(cluster.getGuestRrd(UNKNOWN_VMID, 'hour')).rejects.toThrow(
+      NotFoundError,
+    );
+  });
+});
 
 describe('ProxmoxCluster.listGuests', () => {
   test('returns the VMs and containers of this cluster', async () => {
