@@ -1,8 +1,30 @@
 import express from 'express';
 import Router from 'express-promise-router';
-import { toError } from '@backstage/errors';
-import { ProxmoxGuestsResponse } from '@internal/backstage-plugin-proxmox-common';
+import { InputError, toError } from '@backstage/errors';
+import {
+  PROXMOX_RRD_TIMEFRAMES,
+  ProxmoxGuestsResponse,
+  ProxmoxRrdTimeframe,
+} from '@internal/backstage-plugin-proxmox-common';
 import { ProxmoxCluster } from './api/ProxmoxCluster';
+
+function isRrdTimeframe(value: unknown): value is ProxmoxRrdTimeframe {
+  return (PROXMOX_RRD_TIMEFRAMES as readonly unknown[]).includes(value);
+}
+
+function parseGuestParams(
+  clusters: ProxmoxCluster[],
+  params: { cluster: string; vmid: string },
+): { cluster: ProxmoxCluster; vmid: number } {
+  const cluster = clusters.find(c => c.name === params.cluster);
+  if (!cluster) {
+    throw new InputError(`Unknown cluster: ${params.cluster}`);
+  }
+  if (!/^[1-9]\d*$/.test(params.vmid)) {
+    throw new InputError(`Invalid vmid: ${params.vmid}`);
+  }
+  return { cluster, vmid: Number(params.vmid) };
+}
 
 export async function createRouter({
   clusters,
@@ -30,6 +52,20 @@ export async function createRouter({
     });
 
     res.json(body);
+  });
+
+  router.get('/guests/:cluster/:vmid', async (req, res) => {
+    const { cluster, vmid } = parseGuestParams(clusters, req.params);
+    res.json(await cluster.getGuestStatus(vmid));
+  });
+
+  router.get('/guests/:cluster/:vmid/rrd', async (req, res) => {
+    const { cluster, vmid } = parseGuestParams(clusters, req.params);
+    const timeframe = req.query.timeframe;
+    if (!isRrdTimeframe(timeframe)) {
+      throw new InputError(`Invalid timeframe: ${timeframe}`);
+    }
+    res.json(await cluster.getGuestRrd(vmid, timeframe));
   });
 
   return router;
