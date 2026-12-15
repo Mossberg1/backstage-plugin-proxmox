@@ -5747,13 +5747,14 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@internal/backstage-plugin-proxmox-frontend@workspace:plugins/proxmox-frontend"
   dependencies:
+    "@backstage/catalog-model": "npm:^1.10.3"
     "@backstage/cli": "npm:^0.36.8"
-    "@backstage/core-components": "npm:^0.18.16"
     "@backstage/errors": "npm:^1.4.0"
     "@backstage/frontend-defaults": "npm:^0.5.8"
     "@backstage/frontend-dev-utils": "npm:^1.0.0"
     "@backstage/frontend-plugin-api": "npm:^1.0.0"
     "@backstage/frontend-test-utils": "npm:^1.0.0"
+    "@backstage/plugin-catalog-react": "npm:^4.0.0"
     "@backstage/ui": "npm:^0.20.0"
     "@internal/backstage-plugin-proxmox-common": "workspace:^"
     "@testing-library/jest-dom": "npm:^6.0.0"

@@ -34,34 +34,45 @@ export class ProxmoxCluster {
   }
 
   async getGuestStatus(vmid: number): Promise<ProxmoxGuestStatus> {
-    const path = await this.guestPath(vmid);
-    const response = await this.client.get<{ data: ProxmoxGuestStatus }>(
-      `${path}/status/current`,
-    );
-    return response.data;
+    const guest = await this.findGuest(vmid);
+    const response = await this.client.get<{
+      data: Omit<ProxmoxGuestStatus, 'node' | 'name' | 'type' | 'disk'> & {
+        disk: number;
+      };
+    }>(`${guestPath(guest)}/status/current`);
+    const { disk, ...status } = response.data;
+    return {
+      ...status,
+      node: guest.node,
+      name: guest.name,
+      type: guest.type,
+      disk: guest.type === 'qemu' && !disk ? undefined : disk,
+    };
   }
 
   async getGuestRrd(
     vmid: number,
     timeframe: ProxmoxRrdTimeframe,
   ): Promise<ProxmoxRrdPoint[]> {
-    const path = await this.guestPath(vmid);
+    const guest = await this.findGuest(vmid);
     const response = await this.client.get<{ data: ProxmoxRrdPoint[] }>(
-      `${path}/rrddata?timeframe=${timeframe}&cf=AVERAGE`,
+      `${guestPath(guest)}/rrddata?timeframe=${timeframe}&cf=AVERAGE`,
     );
     return response.data;
   }
 
-  private async guestPath(vmid: number): Promise<string> {
-    const response = await this.client.get<{
-      data: Pick<ProxmoxGuest, 'node' | 'type' | 'vmid'>[];
-    }>('/cluster/resources?type=vm');
-    const guest = response.data.find(resource => resource.vmid === vmid);
+  private async findGuest(vmid: number): Promise<ProxmoxGuest> {
+    const guests = await this.listGuests();
+    const guest = guests.find(g => g.vmid === vmid);
     if (!guest) {
       throw new NotFoundError(
         `Guest ${vmid} not found in cluster ${this.name}`,
       );
     }
-    return `/nodes/${guest.node}/${guest.type}/${vmid}`;
+    return guest;
   }
+}
+
+function guestPath(guest: ProxmoxGuest): string {
+  return `/nodes/${guest.node}/${guest.type}/${guest.vmid}`;
 }

@@ -1,4 +1,3 @@
-import { Progress } from '@backstage/core-components';
 import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 import {
   Alert,
@@ -18,23 +17,14 @@ import {
   ProxmoxGuestsResponse,
 } from '@internal/backstage-plugin-proxmox-common';
 import useAsync from 'react-use/esm/useAsync';
+import {
+  formatGiB,
+  formatGuestType,
+  formatPercent,
+  formatUptime,
+} from '../../format';
 
 type GuestRow = ProxmoxGuest & { id: string };
-
-const typeLabel = (guest: GuestRow) =>
-  guest.type === 'qemu' ? 'VM' : 'Container';
-
-const formatGiB = (bytes: number) => (bytes / 1024 ** 3).toFixed(1);
-
-const formatUptime = (seconds: number) => {
-  if (!seconds) return '-';
-  const days = Math.floor(seconds / 86400);
-  const hours = Math.floor((seconds % 86400) / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  if (days) return `${days}d ${hours}h`;
-  if (hours) return `${hours}h ${minutes}m`;
-  return `${minutes}m`;
-};
 
 const columns: ColumnConfig<GuestRow>[] = [
   {
@@ -60,7 +50,7 @@ const columns: ColumnConfig<GuestRow>[] = [
     id: 'type',
     label: 'Type',
     isSortable: true,
-    cell: g => <CellText title={typeLabel(g)} />,
+    cell: g => <CellText title={formatGuestType(g.type)} />,
   },
   {
     id: 'status',
@@ -72,7 +62,7 @@ const columns: ColumnConfig<GuestRow>[] = [
     id: 'cpu',
     label: 'CPU',
     isSortable: true,
-    cell: g => <CellText title={`${(g.cpu * 100).toFixed(1)}%`} />,
+    cell: g => <CellText title={formatPercent(g.cpu)} />,
   },
   {
     id: 'mem',
@@ -108,7 +98,14 @@ const sortFn = (data: GuestRow[], { column, direction }: SortDescriptor) => {
 const searchFn = (data: GuestRow[], query: string) => {
   const needle = query.toLowerCase();
   return data.filter(g =>
-    [g.cluster, g.node, g.name, typeLabel(g), g.status, String(g.vmid)]
+    [
+      g.cluster,
+      g.node,
+      g.name,
+      formatGuestType(g.type),
+      g.status,
+      String(g.vmid),
+    ]
       .join(' ')
       .toLowerCase()
       .includes(needle),
@@ -117,7 +114,7 @@ const searchFn = (data: GuestRow[], query: string) => {
 
 export const ProxmoxPage = () => {
   const { fetch } = useApi(coreApis.fetch);
-  const { value, loading, error } = useAsync(async () => {
+  const { value, error } = useAsync(async () => {
     const response = await fetch('plugin://proxmox/guests');
     if (!response.ok) {
       throw await ResponseError.fromResponse(response);
@@ -137,10 +134,6 @@ export const ProxmoxPage = () => {
     sortFn,
     searchFn,
   });
-
-  if (loading) {
-    return <Progress />;
-  }
 
   return (
     <>

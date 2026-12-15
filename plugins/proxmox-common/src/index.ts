@@ -17,14 +17,13 @@ export type ProxmoxGuest = {
   uptime: number;
 };
 
-export type ProxmoxGuestStatus = {
-  status: string;
-  cpu: number;
+export type ProxmoxGuestStatus = Omit<ProxmoxGuest, 'cluster' | 'vmid'> & {
   cpus: number;
-  mem: number;
-  maxmem: number;
-  uptime: number;
+  disk?: number;
+  maxdisk: number;
 };
+
+export const isValidVmid = (value: string): boolean => /^[1-9]\d*$/.test(value);
 
 export const PROXMOX_RRD_TIMEFRAMES = ['hour', 'day', 'week'] as const;
 

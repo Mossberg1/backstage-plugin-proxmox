@@ -5,17 +5,22 @@ import { ProxmoxCluster } from './ProxmoxCluster';
 const CLUSTER_NAME = 'prod';
 const GUEST_NODE = 'pve2';
 const GUEST_TYPE = 'lxc';
+const VM_TYPE = 'qemu';
 const GUEST_VMID = 101;
+const GUEST_NAME = 'example-guest';
 const UNKNOWN_VMID = 999;
 
 function createMockClient(
   guestData: unknown,
   vmid: number = GUEST_VMID,
+  type: string = GUEST_TYPE,
 ): ProxmoxApiClient {
   return {
     get: jest.fn(async (endpoint: string) =>
       endpoint === '/cluster/resources?type=vm'
-        ? { data: [{ node: GUEST_NODE, vmid, type: GUEST_TYPE }] }
+        ? {
+            data: [{ node: GUEST_NODE, vmid, type, name: GUEST_NAME }],
+          }
         : { data: guestData },
     ),
   } as unknown as ProxmoxApiClient;
@@ -34,7 +39,34 @@ describe('ProxmoxCluster.getGuestStatus', () => {
     expect(client.get).toHaveBeenCalledWith(
       `/nodes/${GUEST_NODE}/${GUEST_TYPE}/${GUEST_VMID}/status/current`,
     );
-    expect(result).toEqual(status);
+    expect(result).toEqual({
+      ...status,
+      node: GUEST_NODE,
+      name: GUEST_NAME,
+      type: GUEST_TYPE,
+    });
+  });
+
+  test('leaves out disk usage a VM reports as 0', async () => {
+    const client = createMockClient({ disk: 0 }, GUEST_VMID, VM_TYPE);
+
+    const result = await new ProxmoxCluster(
+      CLUSTER_NAME,
+      client,
+    ).getGuestStatus(GUEST_VMID);
+
+    expect(result.disk).toBeUndefined();
+  });
+
+  test('keeps disk usage a container reports as 0', async () => {
+    const client = createMockClient({ disk: 0 });
+
+    const result = await new ProxmoxCluster(
+      CLUSTER_NAME,
+      client,
+    ).getGuestStatus(GUEST_VMID);
+
+    expect(result.disk).toBe(0);
   });
 
   test('throws NotFoundError for an unknown vmid', async () => {

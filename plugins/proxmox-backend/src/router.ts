@@ -2,6 +2,7 @@ import express from 'express';
 import Router from 'express-promise-router';
 import { InputError, toError } from '@backstage/errors';
 import {
+  isValidVmid,
   PROXMOX_RRD_TIMEFRAMES,
   ProxmoxGuestsResponse,
   ProxmoxRrdTimeframe,
@@ -20,7 +21,7 @@ function parseGuestParams(
   if (!cluster) {
     throw new InputError(`Unknown cluster: ${params.cluster}`);
   }
-  if (!/^[1-9]\d*$/.test(params.vmid)) {
+  if (!isValidVmid(params.vmid)) {
     throw new InputError(`Invalid vmid: ${params.vmid}`);
   }
   return { cluster, vmid: Number(params.vmid) };
