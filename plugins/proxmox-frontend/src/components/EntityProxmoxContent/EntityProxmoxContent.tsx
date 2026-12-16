@@ -1,4 +1,3 @@
-import { coreApis, useApi } from '@backstage/frontend-plugin-api';
 import { useEntity } from '@backstage/plugin-catalog-react';
 import {
   Alert,
@@ -13,8 +12,6 @@ import {
 } from '@backstage/ui';
 import { ResponseError } from '@backstage/errors';
 import { ProxmoxGuestStatus } from '@internal/backstage-plugin-proxmox-common';
-import useAsyncRetry from 'react-use/esm/useAsyncRetry';
-import useInterval from 'react-use/esm/useInterval';
 import {
   GuestRef,
   PROXMOX_GUEST_ANNOTATION,
@@ -26,6 +23,8 @@ import {
   formatPercent,
   formatUptime,
 } from '../../format';
+import { GuestCharts } from './GuestCharts';
+import { usePolledGuest } from './usePolledGuest';
 
 export const POLL_INTERVAL_MS = 10_000;
 
@@ -112,24 +111,10 @@ const DiskCard = ({ disk, maxdisk }: ProxmoxGuestStatus) =>
   );
 
 const GuestStatus = ({ cluster, vmid }: GuestRef) => {
-  const { fetch } = useApi(coreApis.fetch);
-  const { value, error, loading, retry } =
-    useAsyncRetry(async (): Promise<ProxmoxGuestStatus> => {
-      const response = await fetch(
-        `plugin://proxmox/guests/${encodeURIComponent(cluster)}/${vmid}`,
-      );
-      if (!response.ok) {
-        throw await ResponseError.fromResponse(response);
-      }
-      return response.json();
-    }, [fetch, cluster, vmid]);
-  const permanentError =
-    ResponseError.is(error) && [400, 404].includes(error.response.status);
-  useInterval(
-    () => {
-      if (!loading && !document.hidden) retry();
-    },
-    permanentError ? null : POLL_INTERVAL_MS,
+  const { value, error } = usePolledGuest<ProxmoxGuestStatus>(
+    { cluster, vmid },
+    '',
+    POLL_INTERVAL_MS,
   );
 
   if (error) {
@@ -195,6 +180,7 @@ const GuestStatus = ({ cluster, vmid }: GuestRef) => {
         />
         <DiskCard {...value} />
       </Grid.Root>
+      <GuestCharts cluster={cluster} vmid={vmid} />
     </Flex>
   );
 };

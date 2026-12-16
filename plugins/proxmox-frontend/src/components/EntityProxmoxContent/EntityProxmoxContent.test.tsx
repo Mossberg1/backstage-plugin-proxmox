@@ -17,6 +17,7 @@ const GUEST_VMID = 104;
 const GUEST_ANNOTATION = `${GUEST_CLUSTER}/${GUEST_VMID}`;
 const MALFORMED_ANNOTATION = `${GUEST_CLUSTER}-${GUEST_VMID}`;
 const GUEST_URL = `*/api/proxmox/guests/${GUEST_ANNOTATION}`;
+const RRD_URL = `${GUEST_URL}/rrd`;
 
 const STATUS: ProxmoxGuestStatus = {
   node: 'pve1',
@@ -62,7 +63,9 @@ async function renderContent(annotation?: string): Promise<void> {
 }
 
 describe('EntityProxmoxContent', () => {
-  const server = setupServer();
+  const server = setupServer(
+    rest.get(RRD_URL, (_, res, ctx) => res(ctx.json([]))),
+  );
   registerMswTestHooks(server);
   afterEach(() => jest.useRealTimers());
 
