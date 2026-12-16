@@ -1,52 +1,93 @@
 # Proxmox Backstage Plugin
 
-A [Backstage](https://backstage.io) plugin for integrating [Proxmox](https://www.proxmox.com/en/) into your developer portal.
+A [Backstage](https://backstage.io) plugin for [Proxmox VE](https://www.proxmox.com/en/).
+
+- A **Proxmox** tab on catalog entities shows the live status of a VM or container, with CPU and RAM history charts.
+- A **Proxmox** page lists every guest across all your clusters.
 
 ## Install
 
-To install the plugins in backstage see the README.md file under the plugins directory.
+You need a Proxmox API token with read access, for example one with the `PVEAuditor` role.
 
-## Development
+### 1. Install the backend plugin
 
-Create a `.env` file in the root directory with the following variables:
+From your Backstage root directory:
 
-```
-PROXMOX_HOST=
-PROXMOX_PORT=
-PROXMOX_USER=
-PROXMOX_REALM=
-PROXMOX_TOKEN=
-PROXMOX_TOKEN_ID=
-# Optional: set to true to skip TLS verification
-PROXMOX_ALLOW_INSECURE=
+```bash
+yarn --cwd packages/backend add @internal/backstage-plugin-proxmox-backend
 ```
 
-These fill the single `default` cluster in `app-config.yaml`. To connect more clusters, add entries under `proxmox.clusters`, each with its own unique `name` (letters, digits, `_` and `-`):
+Then add it to `packages/backend/src/index.ts`:
+
+```ts
+backend.add(import('@internal/backstage-plugin-proxmox-backend'));
+```
+
+### 2. Install the frontend plugin
+
+```bash
+yarn --cwd packages/app add @internal/backstage-plugin-proxmox-frontend
+```
+
+If your `app-config.yaml` has `packages: all` under `app:`, you are done. Otherwise, add it to `features` in `packages/app/src/App.tsx`:
+
+```ts
+import proxmoxPlugin from '@internal/backstage-plugin-proxmox-frontend';
+
+export default createApp({
+  features: [proxmoxPlugin],
+});
+```
+
+### 3. Add your cluster
+
+Add this to `app-config.yaml`. Read the token secret from an environment variable, and never commit it.
 
 ```yaml
 proxmox:
   clusters:
     - name: default
-      # ...
-    - name: lab
-      host: ${PROXMOX_LAB_HOST}
-      port: ${PROXMOX_LAB_PORT}
-      user: ${PROXMOX_LAB_USER}
-      realm: ${PROXMOX_LAB_REALM}
-      tokenId: ${PROXMOX_LAB_TOKEN_ID}
-      tokenSecret: ${PROXMOX_LAB_TOKEN}
+      host: pve.example.com
+      port: 8006
+      user: backstage
+      realm: pve
+      tokenId: backstage
+      tokenSecret: ${PROXMOX_TOKEN}
 ```
 
-### Self-signed certificates
+To connect more clusters, add one entry per cluster, each with its own `name`.
 
-Each cluster has two optional settings for self-signed certificates:
+For a self-signed certificate, add one of these to the cluster:
 
-- `caCert`: a PEM certificate to trust for that cluster.
-- `allowInsecure`: set to `true` to skip certificate verification for that cluster. Defaults to `false`.
+- `caCert`: the PEM certificate to trust.
+- `allowInsecure: true`: skip the certificate check. Only use this for testing.
 
-To start the app for development, run:
+### 4. Annotate an entity
 
-```sh
-yarn install
-yarn start
+Point an entity at its guest with `<cluster name>/<vmid>`:
+
+```yaml
+metadata:
+  annotations:
+    proxmox.com/guest: default/100
 ```
+
+The entity then gets a **Proxmox** tab. If the tab shows an error:
+
+| The tab shows                            | Fix                                              |
+| ---------------------------------------- | ------------------------------------------------ |
+| "Invalid proxmox.com/guest annotation"   | Write the value as `<cluster name>/<vmid>`       |
+| "Could not load guest" (400 Bad Request) | Use a cluster `name` from your `app-config.yaml` |
+| "Guest not found"                        | Check the VMID in Proxmox                        |
+
+## Packages
+
+| Package                                                  | What it does                                               |
+| -------------------------------------------------------- | ---------------------------------------------------------- |
+| [`proxmox-backend`](plugins/proxmox-backend/README.md)   | Talks to the Proxmox API, so the token stays on the server |
+| [`proxmox-frontend`](plugins/proxmox-frontend/README.md) | The entity tab and the guests page                         |
+| [`proxmox-common`](plugins/proxmox-common/README.md)     | Types shared by frontend and backend                       |
+
+## Development
+
+See [DEVELOPMENT.md](DEVELOPMENT.md).

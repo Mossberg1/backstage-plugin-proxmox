@@ -1,20 +1,53 @@
-# proxmox-frontend
+# Proxmox frontend plugin
 
-Welcome to the proxmox-frontend plugin!
+- A **Proxmox** tab on catalog entities shows the live status of a VM or container, with CPU and RAM history charts.
+- A **Proxmox** page at `/proxmox` lists every guest across all clusters.
 
-_This plugin was created through the Backstage CLI_
+It needs the [backend plugin](../proxmox-backend/README.md).
 
-## Getting started
+## Install
 
-Your plugin has been added to the app in this repository, meaning you'll be able
-to access it by running `yarn start` in the root directory, and then navigating
-to [/proxmox](http://localhost:3000/proxmox).
+From your Backstage root directory:
 
-This plugin is built with Backstage's [frontend
-system](https://backstage.io/docs/frontend-system/architecture/index), and you
-can find more information about building plugins in the [plugin builder
-documentation](https://backstage.io/docs/frontend-system/building-plugins/index).
+```bash
+yarn --cwd packages/app add @internal/backstage-plugin-proxmox-frontend
+```
 
-You can also serve the plugin in isolation by running `yarn start` in the plugin directory.
-This method of serving the plugin provides quicker iteration speed and a faster startup and hot reloads.
-It is only meant for local development, and the setup for it can be found inside the [/dev](./dev) directory.
+If your `app-config.yaml` has `packages: all` under `app:`, you are done. Otherwise, add it to `features` in `packages/app/src/App.tsx`:
+
+```ts
+import proxmoxPlugin from '@internal/backstage-plugin-proxmox-frontend';
+
+export default createApp({
+  features: [proxmoxPlugin],
+});
+```
+
+## Annotate an entity
+
+Point an entity at its guest with `<cluster name>/<vmid>`. The cluster name is a `name` from the [backend config](../proxmox-backend/README.md#configure).
+
+```yaml
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: my-service
+  annotations:
+    proxmox.com/guest: default/100
+spec:
+  type: service
+  lifecycle: production
+  owner: my-team
+```
+
+The Proxmox tab only shows on entities that have the annotation. If something is wrong, the tab tells you:
+
+| Problem                     | The tab shows                            |
+| --------------------------- | ---------------------------------------- |
+| Value is not `cluster/vmid` | "Invalid proxmox.com/guest annotation"   |
+| Cluster is not in config    | "Could not load guest" (400 Bad Request) |
+| VMID does not exist         | "Guest not found"                        |
+
+## Development
+
+Start the plugin on its own with `yarn start` in this directory, or start the whole app from the root. See [DEVELOPMENT.md](../../DEVELOPMENT.md).
