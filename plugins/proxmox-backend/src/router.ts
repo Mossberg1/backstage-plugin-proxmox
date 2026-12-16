@@ -2,16 +2,11 @@ import express from 'express';
 import Router from 'express-promise-router';
 import { InputError, toError } from '@backstage/errors';
 import {
+  isProxmoxRrdTimeframe,
   isValidVmid,
-  PROXMOX_RRD_TIMEFRAMES,
   ProxmoxGuestsResponse,
-  ProxmoxRrdTimeframe,
 } from '@internal/backstage-plugin-proxmox-common';
 import { ProxmoxCluster } from './api/ProxmoxCluster';
-
-function isRrdTimeframe(value: unknown): value is ProxmoxRrdTimeframe {
-  return (PROXMOX_RRD_TIMEFRAMES as readonly unknown[]).includes(value);
-}
 
 function parseGuestParams(
   clusters: ProxmoxCluster[],
@@ -63,7 +58,7 @@ export async function createRouter({
   router.get('/guests/:cluster/:vmid/rrd', async (req, res) => {
     const { cluster, vmid } = parseGuestParams(clusters, req.params);
     const timeframe = req.query.timeframe;
-    if (!isRrdTimeframe(timeframe)) {
+    if (!isProxmoxRrdTimeframe(timeframe)) {
       throw new InputError(`Invalid timeframe: ${timeframe}`);
     }
     res.json(await cluster.getGuestRrd(vmid, timeframe));

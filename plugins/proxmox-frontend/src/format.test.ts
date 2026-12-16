@@ -2,10 +2,12 @@ import {
   formatGiB,
   formatGuestType,
   formatPercent,
+  formatRrdTime,
   formatUptime,
 } from './format';
 
 const GIB = 1024 ** 3;
+const RRD_TIME = new Date(2023, 10, 15, 12, 30).getTime() / 1000;
 
 describe('formatGuestType', () => {
   it.each([
@@ -45,5 +47,18 @@ describe('formatUptime', () => {
     [3 * 86400 + 4 * 3600 + 5 * 60, '3d 4h'],
   ])('formats %d seconds as %s', (seconds, expected) => {
     expect(formatUptime(seconds)).toBe(expected);
+  });
+});
+
+describe('formatRrdTime', () => {
+  it.each(['hour', 'day'] as const)(
+    'shows the time of day for %s',
+    timeframe => {
+      expect(formatRrdTime(RRD_TIME, timeframe)).toMatch(/\d{2}:\d{2}/);
+    },
+  );
+
+  it('shows the date for week', () => {
+    expect(formatRrdTime(RRD_TIME, 'week')).toMatch(/Nov 15/);
   });
 });

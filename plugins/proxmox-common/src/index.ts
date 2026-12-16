@@ -29,6 +29,11 @@ export const PROXMOX_RRD_TIMEFRAMES = ['hour', 'day', 'week'] as const;
 
 export type ProxmoxRrdTimeframe = (typeof PROXMOX_RRD_TIMEFRAMES)[number];
 
+export const isProxmoxRrdTimeframe = (
+  value: unknown,
+): value is ProxmoxRrdTimeframe =>
+  (PROXMOX_RRD_TIMEFRAMES as readonly unknown[]).includes(value);
+
 export type ProxmoxRrdPoint = {
   time: number;
   cpu?: number;

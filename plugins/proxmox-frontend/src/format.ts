@@ -1,4 +1,7 @@
-import { ProxmoxGuest } from '@internal/backstage-plugin-proxmox-common';
+import {
+  ProxmoxGuest,
+  ProxmoxRrdTimeframe,
+} from '@internal/backstage-plugin-proxmox-common';
 
 export const formatGuestType = (type: ProxmoxGuest['type']): string =>
   type === 'qemu' ? 'VM' : 'Container';
@@ -17,4 +20,17 @@ export const formatUptime = (seconds: number): string => {
   if (days) return `${days}d ${hours}h`;
   if (hours) return `${hours}h ${minutes}m`;
   return `${minutes}m`;
+};
+
+export const formatRrdTime = (
+  time: number,
+  timeframe: ProxmoxRrdTimeframe,
+): string => {
+  const date = new Date(time * 1000);
+  return timeframe === 'week'
+    ? date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+    : date.toLocaleTimeString(undefined, {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
 };
