@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { rest } from 'msw';
 import { setupServer } from 'msw/node';
@@ -25,27 +25,33 @@ const STOPPED_POINTS: ProxmoxRrdPoint[] = [
   { time: 1_700_000_060 },
 ];
 
-async function renderCharts(): Promise<void> {
-  await renderInTestApp(
-    <GuestCharts cluster={GUEST_CLUSTER} vmid={GUEST_VMID} />,
+const server = setupServer();
+
+function respondWith(
+  status: number,
+  body: object,
+  url: string = RRD_URL,
+): jest.Mock {
+  const handler = jest.fn();
+  server.use(
+    rest.get(url, (req, res, ctx) => {
+      handler(req.url.searchParams.get('timeframe'));
+      return res(ctx.status(status), ctx.json(body));
+    }),
   );
+  return handler;
+}
+
+async function renderCharts(
+  cluster: string = GUEST_CLUSTER,
+  vmid: string = GUEST_VMID,
+): Promise<void> {
+  await renderInTestApp(<GuestCharts cluster={cluster} vmid={vmid} />);
 }
 
 describe('GuestCharts', () => {
-  const server = setupServer();
   registerMswTestHooks(server);
   afterEach(() => jest.useRealTimers());
-
-  const respondWith = (status: number, body: object): jest.Mock => {
-    const handler = jest.fn();
-    server.use(
-      rest.get(RRD_URL, (req, res, ctx) => {
-        handler(req.url.searchParams.get('timeframe'));
-        return res(ctx.status(status), ctx.json(body));
-      }),
-    );
-    return handler;
-  };
 
   it('shows CPU and RAM history for the last hour', async () => {
     const handler = respondWith(200, POINTS);
@@ -58,16 +64,32 @@ describe('GuestCharts', () => {
     expect(handler).toHaveBeenCalledWith('hour');
   });
 
-  it('loads the selected timeframe', async () => {
-    const handler = respondWith(200, POINTS);
+  it('loads the selected timeframe without showing the previous one', async () => {
+    let releaseWeek = (): void => {};
+    const weekReleased = new Promise<void>(resolve => {
+      releaseWeek = resolve;
+    });
+    const handler = jest.fn();
+    server.use(
+      rest.get(RRD_URL, async (req, res, ctx) => {
+        const timeframe = req.url.searchParams.get('timeframe');
+        handler(timeframe);
+        if (timeframe === 'week') await weekReleased;
+        return res(ctx.json(POINTS));
+      }),
+    );
     await renderCharts();
     await screen.findByText('CPU history');
 
     await userEvent.click(screen.getByRole('radio', { name: 'week' }));
 
-    await screen.findByText('CPU history');
-    expect(handler).toHaveBeenLastCalledWith('week');
+    await waitFor(() => expect(handler).toHaveBeenLastCalledWith('week'));
     expect(screen.getByRole('radio', { name: 'week' })).toBeChecked();
+    expect(screen.queryByText('CPU history')).not.toBeInTheDocument();
+
+    releaseWeek();
+
+    expect(await screen.findByText('CPU history')).toBeInTheDocument();
   });
 
   it('polls less often than the live status', async () => {

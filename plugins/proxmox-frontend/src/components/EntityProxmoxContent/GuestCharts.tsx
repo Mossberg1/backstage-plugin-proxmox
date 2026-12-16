@@ -32,7 +32,8 @@ import { usePolledGuest } from './usePolledGuest';
 export const RRD_POLL_INTERVAL_MS = 60_000;
 
 const CHART_HEIGHT = 240;
-const AXIS_STROKE = 'var(--bui-fg-secondary)';
+const MUTED_STROKE = 'var(--bui-fg-secondary)';
+const USAGE_STROKE = 'var(--bui-fg-info)';
 const LINE_PROPS = { dot: false, isAnimationActive: false } as const;
 
 const formatGiBTick = (bytes: number): string => `${formatGiB(bytes)} GiB`;
@@ -64,8 +65,13 @@ const ChartCard = ({
   </Card>
 );
 
-export const GuestCharts = (guest: GuestRef) => {
-  const [timeframe, setTimeframe] = useState<ProxmoxRrdTimeframe>('hour');
+const UsageHistory = ({
+  guest,
+  timeframe,
+}: {
+  guest: GuestRef;
+  timeframe: ProxmoxRrdTimeframe;
+}) => {
   const { value, error } = usePolledGuest<ProxmoxRrdPoint[]>(
     guest,
     `/rrd?timeframe=${timeframe}`,
@@ -79,12 +85,78 @@ export const GuestCharts = (guest: GuestRef) => {
       dataKey="time"
       tickFormatter={tickFormatter}
       minTickGap={32}
-      stroke={AXIS_STROKE}
+      stroke={MUTED_STROKE}
     />
   );
   const tooltip = (
     <Tooltip labelFormatter={label => tickFormatter(Number(label))} />
   );
+
+  return error ? (
+    <Alert
+      status="danger"
+      title="Could not load usage history"
+      description={error.message}
+    />
+  ) : (
+    <Grid.Root columns={{ initial: '1', md: '2' }} gap="4" aria-busy={!value}>
+      {value ? (
+        <>
+          <ChartCard
+            title="CPU history"
+            empty={!value.some(point => point.cpu !== undefined)}
+          >
+            <LineChart data={value}>
+              {xAxis}
+              <YAxis
+                domain={[0, 1]}
+                tickFormatter={formatPercent}
+                stroke={MUTED_STROKE}
+              />
+              {tooltip}
+              <Line
+                {...LINE_PROPS}
+                name="CPU"
+                dataKey="cpu"
+                stroke={USAGE_STROKE}
+              />
+            </LineChart>
+          </ChartCard>
+          <ChartCard
+            title="RAM history"
+            empty={!value.some(point => point.mem !== undefined)}
+          >
+            <LineChart data={value}>
+              {xAxis}
+              <YAxis tickFormatter={formatGiBTick} stroke={MUTED_STROKE} />
+              {tooltip}
+              <Line
+                {...LINE_PROPS}
+                name="Used"
+                dataKey="mem"
+                stroke={USAGE_STROKE}
+              />
+              <Line
+                {...LINE_PROPS}
+                name="Total"
+                dataKey="maxmem"
+                stroke={MUTED_STROKE}
+                strokeDasharray="4 4"
+              />
+            </LineChart>
+          </ChartCard>
+        </>
+      ) : (
+        ['cpu', 'mem'].map(series => (
+          <Skeleton key={series} width="100%" height={CHART_HEIGHT} />
+        ))
+      )}
+    </Grid.Root>
+  );
+};
+
+export const GuestCharts = (guest: GuestRef) => {
+  const [timeframe, setTimeframe] = useState<ProxmoxRrdTimeframe>('hour');
 
   return (
     <Flex direction="column" gap="4">
@@ -109,71 +181,7 @@ export const GuestCharts = (guest: GuestRef) => {
           ))}
         </ToggleButtonGroup>
       </Flex>
-      {error ? (
-        <Alert
-          status="danger"
-          title="Could not load usage history"
-          description={error.message}
-        />
-      ) : (
-        <Grid.Root
-          columns={{ initial: '1', md: '2' }}
-          gap="4"
-          aria-busy={!value}
-        >
-          {value ? (
-            <>
-              <ChartCard
-                title="CPU history"
-                empty={!value.some(point => point.cpu !== undefined)}
-              >
-                <LineChart data={value}>
-                  {xAxis}
-                  <YAxis
-                    domain={[0, 1]}
-                    tickFormatter={formatPercent}
-                    stroke={AXIS_STROKE}
-                  />
-                  {tooltip}
-                  <Line
-                    {...LINE_PROPS}
-                    name="CPU"
-                    dataKey="cpu"
-                    stroke="var(--bui-fg-info)"
-                  />
-                </LineChart>
-              </ChartCard>
-              <ChartCard
-                title="RAM history"
-                empty={!value.some(point => point.mem !== undefined)}
-              >
-                <LineChart data={value}>
-                  {xAxis}
-                  <YAxis tickFormatter={formatGiBTick} stroke={AXIS_STROKE} />
-                  {tooltip}
-                  <Line
-                    {...LINE_PROPS}
-                    name="Used"
-                    dataKey="mem"
-                    stroke="var(--bui-fg-info)"
-                  />
-                  <Line
-                    {...LINE_PROPS}
-                    name="Total"
-                    dataKey="maxmem"
-                    stroke={AXIS_STROKE}
-                    strokeDasharray="4 4"
-                  />
-                </LineChart>
-              </ChartCard>
-            </>
-          ) : (
-            [0, 1].map(i => (
-              <Skeleton key={i} width="100%" height={CHART_HEIGHT} />
-            ))
-          )}
-        </Grid.Root>
-      )}
+      <UsageHistory key={timeframe} guest={guest} timeframe={timeframe} />
     </Flex>
   );
 };
