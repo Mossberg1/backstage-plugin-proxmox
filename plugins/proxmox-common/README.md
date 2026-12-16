@@ -1,5 +1,3 @@
 # @internal/backstage-plugin-proxmox-common
 
-Welcome to the common package for the proxmox-common plugin!
-
-_This plugin was created through the Backstage CLI_
+Types and helpers shared by the [frontend](../proxmox-frontend/README.md) and [backend](../proxmox-backend/README.md) plugins. You don't install it yourself. It comes in as a dependency.
